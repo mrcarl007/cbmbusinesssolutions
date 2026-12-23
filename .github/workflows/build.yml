@@ -60,7 +60,17 @@ jobs:
             exit 1
           fi
           export SIGNING_KEY_FILE="$RUNNER_TEMP/release.p12"
-          base64 -d <<< "$SIGNING_KEY_BASE64" > "$SIGNING_KEY_FILE"
+          # Copying the long value can add spaces or line breaks, so drop them.
+          if ! tr -d '[:space:]' <<< "$SIGNING_KEY_BASE64" | base64 -d > "$SIGNING_KEY_FILE"; then
+            echo "::error::SIGNING_KEY_BASE64 is not a complete copy of the key. Paste it again."
+            exit 1
+          fi
+          SIGNING_KEY_PASSWORD=$(tr -d '[:space:]' <<< "$SIGNING_KEY_PASSWORD")
+          export SIGNING_KEY_PASSWORD
+          if ! keytool -list -keystore "$SIGNING_KEY_FILE" -storepass:env SIGNING_KEY_PASSWORD > /dev/null; then
+            echo "::error::The key and password do not match, or one was cut short. Paste both secrets again."
+            exit 1
+          fi
           ./gradlew assembleRelease
           cp app/build/outputs/apk/release/app-release.apk event-dnd.apk
           gh release create "$TAG" event-dnd.apk --target "$GITHUB_SHA" --title "Event DND ${TAG#v}" --generate-notes

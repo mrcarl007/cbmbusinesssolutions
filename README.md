@@ -10,7 +10,7 @@ Alarms and media still play. Calls and messages follow your phone's own DND exce
 
 ## Install
 
-1. On your phone, download [event-dnd.apk](https://github.com/mrcarl007/localtouch/releases/latest/download/event-dnd.apk) and open it. If it saved under another name, rename it to `event-dnd.apk`.
+1. On your phone, download [event-dnd.apk](https://github.com/mrcarl007/cbmbusinesssolutions/releases/latest/download/event-dnd.apk) and open it. If it saved under another name, rename it to `event-dnd.apk`.
 2. Allow installs from that app if asked. Samsung's **Auto Blocker** (Settings > Security and privacy) blocks sideloaded apps, so you may need to turn it off while installing.
 3. Open Event DND, grant the three permissions and turn on the switch.
 
