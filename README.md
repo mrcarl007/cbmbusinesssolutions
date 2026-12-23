@@ -14,7 +14,7 @@ Alarms and media still play. Calls and messages follow your phone's own DND exce
 2. Allow installs from that app if asked. Samsung's **Auto Blocker** (Settings > Security and privacy) blocks sideloaded apps, so you may need to turn it off while installing.
 3. Open Event DND, grant the three permissions and turn on the switch.
 
-To update, install the newer version over the old one. Version 1.0 was signed with a temporary key, so uninstall that one first.
+From version 1.2, the app shows an **Update** button when you open it and a newer version is out. Tap it, then open the download to install it over the old one. Version 1.0 was signed with a temporary key, so uninstall that one first.
 
 ## Publish a new version
 
@@ -24,7 +24,7 @@ Raise `versionCode` and `versionName` in `app/build.gradle.kts` and push to the 
 
 `Syncer.sync()` reads the next 24 hours of events, sets DND to match, and sets an alarm for the next start or end. It also runs when the calendar changes, after a restart, and at least every 6 hours.
 
-The app has no internet permission, so calendar data stays on the phone.
+Calendar data stays on the phone. The app uses the internet only to ask GitHub for the newest version number when you open it.
 
 ## Build it yourself
 

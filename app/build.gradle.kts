@@ -10,8 +10,8 @@ android {
         applicationId = "com.localtouch.eventdnd"
         minSdk = 35 // the DND rule API used here arrived in Android 15
         targetSdk = 36
-        versionCode = 2 // raise by 1 for every release
-        versionName = "1.1"
+        versionCode = 3 // raise by 1 for every release
+        versionName = "1.2"
     }
     val keyFile = System.getenv("SIGNING_KEY_FILE")
     if (keyFile != null) {

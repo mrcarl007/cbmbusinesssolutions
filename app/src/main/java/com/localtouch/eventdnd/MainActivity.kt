@@ -3,6 +3,7 @@ package com.localtouch.eventdnd
 import android.Manifest.permission.READ_CALENDAR
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -15,8 +16,11 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
+import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
+    private lateinit var updateButton: Button
     private lateinit var status: TextView
     private lateinit var calendarButton: Button
     private lateinit var dndButton: Button
@@ -34,6 +38,8 @@ class MainActivity : Activity() {
             setText(R.string.app_name)
             textSize = 28f
         })
+        updateButton = Button(this).apply { visibility = View.GONE }
+        column.addView(updateButton)
         @SuppressLint("UseSwitchCompatOrMaterialCode")
         val toggle = Switch(this).apply {
             text = "Turn on DND during events"
@@ -63,10 +69,34 @@ class MainActivity : Activity() {
         }
         batteryButton = button("Allow running in the background") { requestBattery() }
 
+        val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        column.addView(TextView(this).apply {
+            text = "Version $version"
+            setPadding(0, pad, 0, 0)
+        })
+
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
             addView(column)
         })
+
+        thread {
+            val update = UpdateChecker.check(version) ?: return@thread
+            runOnUiThread { showUpdate(update) }
+        }
+    }
+
+    internal fun showUpdate(update: Update) {
+        updateButton.text = "Update to version ${update.version}"
+        updateButton.setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl)))
+                Toast.makeText(this, "When the download finishes, open it to install.", Toast.LENGTH_LONG).show()
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, "No web browser found.", Toast.LENGTH_LONG).show()
+            }
+        }
+        updateButton.visibility = View.VISIBLE
     }
 
     override fun onResume() {

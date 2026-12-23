@@ -14,6 +14,13 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      - name: Check the address the app uses to look for updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(grep -oE 'https://api.github.com/repositories/[0-9]+/releases/latest' app/src/main/java/com/localtouch/eventdnd/UpdateChecker.kt)
+          curl -sSfL -H "Authorization: Bearer $GH_TOKEN" "$url" |
+            jq -e '{tag_name, apk: .assets[0].browser_download_url} | select(.apk | endswith(".apk"))'
       - run: ./gradlew testDebugUnitTest lintDebug assembleDebug
       - uses: actions/upload-artifact@v4
         with:
