@@ -20,3 +20,47 @@ jobs:
           name: event-dnd-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  # Publishes a release when versionName changes on the default branch.
+  release:
+    needs: build
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check whether this version is already published
+        id: version
+        run: |
+          tag="v$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -qxF "$tag" <<< "$tags"; then
+            echo "$tag is already published"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.version.outputs.new
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build and publish
+        if: steps.version.outputs.new
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if [ -z "$SIGNING_KEY_BASE64" ] || [ -z "$SIGNING_KEY_PASSWORD" ]; then
+            echo "::error::Add the SIGNING_KEY_BASE64 and SIGNING_KEY_PASSWORD secrets, then run this again."
+            exit 1
+          fi
+          export SIGNING_KEY_FILE="$RUNNER_TEMP/release.p12"
+          base64 -d <<< "$SIGNING_KEY_BASE64" > "$SIGNING_KEY_FILE"
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk event-dnd.apk
+          gh release create "$TAG" event-dnd.apk --target "$GITHUB_SHA" --title "Event DND ${TAG#v}" --generate-notes
